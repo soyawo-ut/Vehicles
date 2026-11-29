@@ -1,67 +1,41 @@
-# Проверка решения
+# Проверка решения — Lecture 07
 
-Основа: PR №1, vol3, commit 522c2c938c2f21682c1b494b5be404425844b55e.
-Среда проверки: Linux, .NET SDK 10.0.404.
+Основа: ветка homework-06, commit c02f7e0. Проверено 29.11.2026 на Windows в Visual Studio, .NET 10.
 
 ## Выполнено
 
-- dotnet build Vehicles.slnx -m:1: успешно, 0 предупреждений, 0 ошибок.
-- dotnet run --project Vehicles.Checks: 39 проверок пройдены.
-- git diff --check: замечаний нет.
+- Сборка решения `Vehicles.slnx` (5 проектов): без ошибок.
+- `Vehicles.Checks` (Ctrl+F5, то же что `dotnet run --project Vehicles.Checks`): **73 проверки пройдены**, код завершения 0.
 
-Лог автоматических проверок приведён ниже.
-Сборка включает компиляцию XAML и WPF-проекта с EnableWindowsTargeting.
-Она не заменяет проверку работающего окна.
+| Группа | Что проверяется |
+|---|---|
+| Файлы JSON и XML | точное сохранение и загрузка: ID, конкретные типы, пробег, гаражи; реакции CrazyAction после загрузки; отмена записи не портит файл; битые и отсутствующие файлы отклоняются |
+| Проверка формата | версия, повторный и пустой ID, неизвестный тип и гараж, отрицательный и нечисловой пробег, пустое имя, пустые списки |
+| Домен (DDD) | `VehicleName` равен по содержимому; две машины с одним именем — разные сущности; правило гаражей при Add, Transfer и загрузке; гаражи меняются только через `World`; `VehicleFactory` |
+| Контракт хранения | `FileWorldStorage` сохраняет и загружает через `IWorldStorage`; закрытый диалог отменяет операцию |
+| ViewModel | загрузка восстанавливает ID; ошибка загрузки не меняет текущий мир; сообщение правила гаражей; отменённое сохранение не считается ошибкой; нет зависимостей от SQL, EF, DTO и диалогов |
+| DI | `--storage=EF` → `EfWorldStorage`; `ADO` и `LocalDB` → `SqlWorldStorage`; `JSON` → `FileWorldStorage` |
+| EF Core | TPH: вся иерархия в таблице `Vehicles` с колонкой `Type`; `GroupId` — shadow-ключ на `Groups`; `OfType<Boat>()` даёт фильтр по `Type` в SQL; две миграции по порядку; снимок миграций совпадает с моделью |
 
-## Не проверено выполнением
-
-- Работа окна WPF и привязок на Windows.
-- Создание базы SQL Server LocalDB, SQL-транзакции и восстановление из реальной базы.
-- Закрытие и повторный запуск GUI для демонстрации.
-
-Для этих проверок использовать README.md и DEMO_ET.md на Windows.
-SQL-код скомпилирован; успешное выполнение SQL здесь не заявляется.
+Конец вывода:
 
 ```text
-PASS: JsonWorldStorage: exact state round trip
-PASS: JsonWorldStorage: runtime subtype
-PASS: JsonWorldStorage: CrazyAction changes restored state
-PASS: JsonWorldStorage: only same-group peer reacts once
-PASS: JsonWorldStorage: transfer reconnects subscriptions once
-PASS: JsonWorldStorage: cancelled save fails
-PASS: JsonWorldStorage: cancelled save preserves file
-PASS: JsonWorldStorage: malformed file rejected
-PASS: JsonWorldStorage: missing file rejected
-PASS: XmlWorldStorage: exact state round trip
-PASS: XmlWorldStorage: runtime subtype
-PASS: XmlWorldStorage: CrazyAction changes restored state
-PASS: XmlWorldStorage: only same-group peer reacts once
-PASS: XmlWorldStorage: transfer reconnects subscriptions once
-PASS: XmlWorldStorage: cancelled save fails
-PASS: XmlWorldStorage: cancelled save preserves file
-PASS: XmlWorldStorage: malformed file rejected
-PASS: XmlWorldStorage: missing file rejected
-PASS: validation: version
-PASS: validation: duplicate ID
-PASS: validation: empty ID
-PASS: validation: unknown type
-PASS: validation: unknown group
-PASS: validation: negative state
-PASS: validation: nonfinite state
-PASS: validation: empty name
-PASS: validation: null list
-PASS: validation: null item
-PASS: ViewModel command completes
-PASS: ViewModel: load restores ID
-PASS: ViewModel: independent garage selections
-PASS: ViewModel command completes
-PASS: ViewModel: invalid DTO preserves exact live world
-PASS: ViewModel: understandable load failure
-PASS: ViewModel command completes
-PASS: ViewModel: I/O failure preserves world
-PASS: ViewModel: world still usable after failed load
-PASS: ViewModel command completes
-PASS: ViewModel: old-world subscriptions disposed
+PASS: DI: --storage=EF -> EfWorldStorage
+PASS: DI: --storage=ADO -> SqlWorldStorage
+PASS: DI: --storage=LocalDB -> SqlWorldStorage
+PASS: DI: --storage=JSON -> FileWorldStorage
+PASS: EF: TPH maps the whole hierarchy to Vehicles with a Type discriminator
+PASS: EF: garage membership is a shadow foreign key to Groups
+PASS: EF: OfType<Boat>() becomes a Type filter in SQL
+PASS: EF: two migrations in order
+PASS: EF: the migrations snapshot matches the model
+(LocalDB round trip skipped: run with --localdb on Windows.)
 
-39 checks passed.
+73 checks passed.
 ```
+
+## Ещё не выполнено
+
+- `Setup-LocalDB.cmd` (`dotnet ef database update`) и демонстрация по `DEMO_ET.md`.
+- `dotnet run --project Vehicles.Checks -- --localdb`: сохранение и загрузка во временной базе LocalDB,
+  EF ↔ ADO.NET; ожидается 78 проверок.

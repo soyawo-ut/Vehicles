@@ -8,10 +8,12 @@ using Vehicles.WpfApp.Services;
 
 namespace Vehicles.WpfApp.ViewModels;
 
+// Presentation only: commands, selection, busy state and messages. No SQL, no EF
+// configuration, no "which storage mode?" checks and no copy of a domain rule:
+// rules live in World, Vehicle and VehicleName, storage behind IWorldStorage.
 public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly IWorldStorage storage;
-    private readonly IFileDialogs dialogs;
     private readonly StorageInfo info;
     private readonly IWorldFileExport exporter;
     private World world = new();
@@ -25,9 +27,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private WorkResult[]? sequential, parallel;
     private long sequentialMs, parallelMs;
     public event PropertyChangedEventHandler? PropertyChanged;
-    public MainViewModel(IWorldStorage storage, IFileDialogs dialogs, StorageInfo info, IWorldFileExport exporter)
+    public MainViewModel(IWorldStorage storage, StorageInfo info, IWorldFileExport exporter)
     {
-        this.exporter = exporter; this.storage = storage; this.dialogs = dialogs; this.info = info;
+        this.exporter = exporter; this.storage = storage; this.info = info;
         world.Logged += Log;
         AddCommand = new(() => Edit(Add), () => !IsBusy);
         MoveCommand = new(() => Edit(Move), HasSelection);
@@ -45,7 +47,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
     public ReadOnlyObservableCollection<Vehicle> CarGarage => world.CarGarage.Items;
     public ReadOnlyObservableCollection<Vehicle> BoatGarage => world.BoatGarage.Items;
-    public string[] Types { get; } = ["Car", "Boat", "AmphibiousCar"];
+    public IReadOnlyList<string> Types => VehicleFactory.Kinds;
     public string Make { get => make; set { make = value; Changed(); } }
     public string Model { get => model; set { model = value; Changed(); } }
     public string Kind { get => kind; set { kind = value; Changed(); } }
@@ -91,18 +93,18 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void Edit(Action action)
     {
         try { action(); InvalidateComparison(); Status = "World updated. Save to keep this state."; }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { Status = ex.Message; }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            // The domain refused the change (for example the garage rule); the world is unchanged.
+            Status = ex.Message;
+            Log("Refused: " + ex.Message);
+        }
     }
     private void Add()
     {
-        if (Make.Trim().Length > 100 || Model.Trim().Length > 100) throw new ArgumentException("Make/model: maximum 100 characters.");
-        Vehicle v = Kind switch
-        {
-            "Car" => new Car(Make, Model), "Boat" => new Boat(Make, Model),
-            "AmphibiousCar" => new AmphibiousCar(Make, Model), _ => throw new ArgumentException("Select a type.")
-        };
-        world.Add(v, Kind == "Boat" ? "boats" : "cars");
-        Selected = v; Make = ""; Model = "";
+        var vehicle = VehicleFactory.Create(Kind, Make, Model); // VehicleName checks make and model
+        world.Add(vehicle);                                     // World picks the garage the rule allows
+        Selected = vehicle; Make = ""; Model = "";
     }
     private void Move()
     {
@@ -114,7 +116,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         try
         {
             IsBusy = true;
-            if (await exporter.ExportAsync(WorldMapper.Capture(world), format))
+            if (await exporter.ExportAsync(world, format))
                 Status = $"Exported current world ({format}).";
         }
         catch (Exception ex) { Error("Export failed", ex); }
@@ -124,12 +126,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         try
         {
-            var path = info.Mode == "LocalDB" ? "" : dialogs.ChooseSave();
-            if (path is null) return;
             IsBusy = true;
-            await storage.SaveAsync(WorldMapper.Capture(world), path);
+            // Where the world goes (file dialog, ADO.NET, EF Core) is the storage's business.
+            await storage.SaveAsync(world);
             Status = $"Saved successfully ({info.Mode}).";
         }
+        catch (OperationCanceledException) { Status = "Save cancelled. Nothing was written."; }
         catch (Exception ex) { Error("Save failed", ex); }
         finally { IsBusy = false; }
     }
@@ -137,12 +139,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     {
         try
         {
-            var path = info.Mode == "LocalDB" ? "" : dialogs.ChooseLoad();
-            if (path is null) return;
             IsBusy = true;
-            var dto = await storage.LoadAsync(path);
-            // Construct and validate a complete replacement before touching the visible world.
-            var replacement = WorldMapper.Restore(dto);
+            // The storage returns a complete, rule-checked world; only then the visible one is replaced.
+            var replacement = await storage.LoadAsync();
             var old = world;
             world = replacement;
             world.Logged += Log;
@@ -150,9 +149,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             Changed(nameof(CarGarage)); Changed(nameof(BoatGarage));
             old.Dispose();
             InvalidateComparison();
-            Status = $"Loaded {world.All.Count()} vehicles ({info.Mode}); IDs and groups restored.";
+            Status = $"Loaded {world.All.Count()} vehicles ({info.Mode}); IDs, types and garages restored.";
             Log(Status);
         }
+        catch (OperationCanceledException) { Status = "Load cancelled. The current world was kept."; }
         catch (Exception ex) { Error("Load failed; current world was kept", ex); }
         finally { IsBusy = false; }
     }

@@ -3,12 +3,15 @@ using System.Runtime.CompilerServices;
 
 namespace Vehicles.Core;
 
+// Entity: a vehicle is identified by Id, not by its name or odometer.
+// EF Core maps this hierarchy (TPH): it calls the public (make, model) constructors of
+// Car, Boat and AmphibiousCar and fills Id and Odometer through their private setters.
 public abstract class Vehicle : INotifyPropertyChanged
 {
     public Guid Id { get; private set; } = Guid.NewGuid();
     public string Make { get; }
     public string Model { get; }
-    public string Name => $"{Make} {Model}";
+    public VehicleName Name => new(Make, Model);
     public string Kind => GetType().Name;
     public double Odometer { get; private set; }
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -16,10 +19,9 @@ public abstract class Vehicle : INotifyPropertyChanged
 
     protected Vehicle(string make, string model)
     {
-        if (string.IsNullOrWhiteSpace(make)) throw new ArgumentException("Make is required.");
-        if (string.IsNullOrWhiteSpace(model)) throw new ArgumentException("Model is required.");
-        Make = make.Trim();
-        Model = model.Trim();
+        var name = new VehicleName(make, model); // the value object checks the name
+        Make = name.Make;
+        Model = name.Model;
     }
 
     internal void RestoreState(Guid id, double odometer)
@@ -30,6 +32,7 @@ public abstract class Vehicle : INotifyPropertyChanged
         Odometer = odometer;
     }
 
+    // Domain rule of the entity: the odometer only grows, by a finite positive distance.
     protected void AddKm(double km)
     {
         if (!double.IsFinite(km) || km <= 0 || !double.IsFinite(Odometer + km))

@@ -7,7 +7,8 @@
  <ItemGroup>
   <ProjectReference Include="../Vehicles.Core/Vehicles.Core.csproj"/>
   <ProjectReference Include="../Vehicles.Storage/Vehicles.Storage.csproj"/>
-  <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0"/>
+  <ProjectReference Include="../Vehicles.Storage.Ef/Vehicles.Storage.Ef.csproj"/>
+  <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.5"/>
   <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest"/>
  </ItemGroup>
 </Project>

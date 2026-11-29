@@ -2,8 +2,6 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
-using Vehicles.Core.Storage;
-using Vehicles.Storage;
 using Vehicles.WpfApp.Services;
 using Vehicles.WpfApp.ViewModels;
 
@@ -19,28 +17,12 @@ public partial class App : Application
             var settings = JsonSerializer.Deserialize<AppSettings>(
                 File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "appsettings.json")))
                 ?? throw new InvalidDataException("appsettings.json is empty.");
-            string mode = settings.Storage;
-            foreach (string arg in e.Args)
-                if (arg.StartsWith("--storage=", StringComparison.OrdinalIgnoreCase)) mode = arg[10..];
-            mode = mode.ToLowerInvariant() switch
-            {
-                "json" => "JSON", "xml" => "XML", "localdb" => "LocalDB",
-                _ => throw new InvalidDataException("Storage must be JSON, XML or LocalDB.")
-            };
+            string mode = StorageSetup.ResolveMode(settings.Storage, e.Args);
             var services = new ServiceCollection();
             // Composition root: the ViewModel depends only on IWorldStorage.
-            if (mode == "JSON") services.AddSingleton<IWorldStorage, JsonWorldStorage>();
-            else if (mode == "XML") services.AddSingleton<IWorldStorage, XmlWorldStorage>();
-            else services.AddSingleton<IWorldStorage>(_ => new SqlWorldStorage(settings.ConnectionString));
-            string implementation = mode switch
-            {
-                "JSON" => nameof(JsonWorldStorage), "XML" => nameof(XmlWorldStorage), _ => nameof(SqlWorldStorage)
-            };
-            services.AddSingleton(new StorageInfo(mode, implementation));
-            services.AddSingleton<IFileDialogs>(new FileDialogs(mode));
-            services.AddSingleton<JsonWorldStorage>();
-            services.AddSingleton<XmlWorldStorage>();
-            services.AddSingleton<IWorldFileExport, WorldFileExport>();
+            // Here DI decides whether it is EF Core, ADO.NET, JSON or XML.
+            services.AddSingleton<IFileDialogs, FileDialogs>();
+            services.AddWorldStorage(mode, settings.ConnectionString);
             services.AddSingleton<MainViewModel>();
             services.AddSingleton<MainWindow>();
             provider = services.BuildServiceProvider();
@@ -57,6 +39,6 @@ public partial class App : Application
 }
 public sealed class AppSettings
 {
-    public string Storage { get; set; } = "JSON";
+    public string Storage { get; set; } = "EF";
     public string ConnectionString { get; set; } = "";
 }

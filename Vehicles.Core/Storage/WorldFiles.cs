@@ -21,13 +21,15 @@ internal static class AtomicFile
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
 }
-public sealed class JsonWorldStorage : IWorldStorage
+public sealed class JsonWorldFile : IWorldFile
 {
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
+    public string Format => "JSON";
+    public string Extension => "json";
     public Task SaveAsync(WorldDto world, string path, CancellationToken token = default)
     {
         WorldMapper.Validate(world);
@@ -42,9 +44,11 @@ public sealed class JsonWorldStorage : IWorldStorage
         return dto;
     }
 }
-public sealed class XmlWorldStorage : IWorldStorage
+public sealed class XmlWorldFile : IWorldFile
 {
     private static readonly XmlSerializer Serializer = new(typeof(WorldDto));
+    public string Format => "XML";
+    public string Extension => "xml";
     public Task SaveAsync(WorldDto world, string path, CancellationToken token = default)
     {
         WorldMapper.Validate(world);
