@@ -1,0 +1,39 @@
+{
+  "Version": 1,
+  "Groups": [
+    {
+      "Id": "cars",
+      "Name": "Car garage"
+    },
+    {
+      "Id": "boats",
+      "Name": "Boat garage"
+    }
+  ],
+  "Vehicles": [
+    {
+      "Id": "1e9e8d8b-32ce-47c5-8a47-31d22f071c76",
+      "Type": "Car",
+      "Make": "Honda",
+      "Model": "crv",
+      "Odometer": 10,
+      "GroupId": "cars"
+    },
+    {
+      "Id": "f3653b4f-e436-47da-b0d7-6b0490c65bd4",
+      "Type": "Boat",
+      "Make": "boat",
+      "Model": "one",
+      "Odometer": 0,
+      "GroupId": "boats"
+    },
+    {
+      "Id": "094498eb-ebdd-46ce-b740-64f3bca0993a",
+      "Type": "AmphibiousCar",
+      "Make": "amphi",
+      "Model": "one",
+      "Odometer": 11,
+      "GroupId": "boats"
+    }
+  ]
+}

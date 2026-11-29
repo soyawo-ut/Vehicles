@@ -1,4 +1,6 @@
 <Solution>
-  <Project Path="Vehicles.Core/Vehicles.Core.csproj" />
-  <Project Path="Vehicles.WpfApp/Vehicles.WpfApp.csproj" />
+ <Project Path="Vehicles.Core/Vehicles.Core.csproj"/>
+ <Project Path="Vehicles.Storage/Vehicles.Storage.csproj"/>
+ <Project Path="Vehicles.WpfApp/Vehicles.WpfApp.csproj"/>
+ <Project Path="Vehicles.Checks/Vehicles.Checks.csproj"/>
 </Solution>
