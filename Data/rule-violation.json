@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Groups": [
+    { "Id": "cars", "Name": "Car garage" },
+    { "Id": "boats", "Name": "Boat garage" }
+  ],
+  "Vehicles": [
+    { "Id": "6f1c2b9e-0d3a-4a51-9b7e-2c4d8e1f3a10", "Type": "Car", "Make": "Honda", "Model": "CR-V", "Odometer": 10, "GroupId": "cars" },
+    { "Id": "b2a7e4c1-8f6d-4e2b-a9c3-5d1e7f0b2c84", "Type": "Boat", "Make": "Boat", "Model": "One", "Odometer": 3, "GroupId": "cars" }
+  ]
+}

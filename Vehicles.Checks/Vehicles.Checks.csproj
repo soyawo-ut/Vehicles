@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+ <ItemGroup>
+  <ProjectReference Include="../Vehicles.Core/Vehicles.Core.csproj"/>
+  <ProjectReference Include="../Vehicles.Storage/Vehicles.Storage.csproj"/>
+  <ProjectReference Include="../Vehicles.Storage.Ef/Vehicles.Storage.Ef.csproj"/>
+  <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.5"/>
+  <Compile Include="../Vehicles.WpfApp/Services/Contracts.cs" Link="Linked/Contracts.cs"/>
+  <Compile Include="../Vehicles.WpfApp/Services/FileWorldStorage.cs" Link="Linked/FileWorldStorage.cs"/>
+  <Compile Include="../Vehicles.WpfApp/Services/WorldFileExport.cs" Link="Linked/WorldFileExport.cs"/>
+  <Compile Include="../Vehicles.WpfApp/Services/StorageSetup.cs" Link="Linked/StorageSetup.cs"/>
+  <Compile Include="../Vehicles.WpfApp/ViewModels/*.cs" Link="ViewModels/%(Filename)%(Extension)"/>
+ </ItemGroup>
+</Project>
